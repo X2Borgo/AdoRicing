@@ -91,6 +91,16 @@ That installs:
 
 > Note: the `--caelestia-shell` flag and the `caelestia` link path are legacy names. The linked `shell/` tree is **DankMaterialShell**, and the running shell is launched via `dms run`.
 
+## CachyOS / Arch Quick Bootstrap
+
+On CachyOS or Arch Linux, this bootstrap installs the system packages and services, then checks out AdoRicing at `~/Desktop/AdoRicing` and applies the default Hyprland setup with the optional SDDM theme:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/X2Borgo/AdoRicing/main/bootstrap-cachyos.sh | bash
+```
+
+The bootstrap uses pacman and an existing `paru`/`yay` helper (or installs `paru`) for AUR-only apps. If the DMS AUR package is unavailable, it prints the upstream fallback. On hybrid AMD/NVIDIA laptops the Hyprland config leaves the integrated GPU as the desktop default; use `prime-run` for Albion Online and other apps that should use NVIDIA.
+
 ### Symlink install model
 
 General configuration is **live-linked** from this repository: the installer symlinks repo files into place (`~/.config/hypr`, `~/.zshrc`, `~/.config/kitty/kitty.conf`, `~/.config/starship.toml`, Fastfetch, Rofi, the Quickshell panel, the Zed theme, the shell tree). Editing a file in the repo edits the live config — there is nothing to re-install, just reload the affected app.
