@@ -19,8 +19,12 @@ echo -e "${CYAN}========================================${NC}"
 echo -e "${MAGENTA}Installing $NAME version $VERSION${NC}"
 echo -e "${CYAN}========================================${NC}"
 
-if ! command -v apt >/dev/null 2>&1; then
-    echo -e "${RED}Error: this installer targets Debian-based systems with apt${NC}"
+if command -v apt >/dev/null 2>&1; then
+    DISTRO_FAMILY="debian"
+elif command -v pacman >/dev/null 2>&1; then
+    DISTRO_FAMILY="arch"
+else
+    echo -e "${RED}Error: this installer requires apt (Debian) or pacman (Arch/CachyOS)${NC}"
     exit 1
 fi
 
@@ -29,11 +33,36 @@ command_exists() {
 }
 
 install_package() {
-    if ! dpkg -l | grep -q "^ii  $1 "; then
-        echo -e "${CYAN}Installing $1...${NC}"
-        sudo apt install -y "$1"
+    local package="$1"
+    if [ "$DISTRO_FAMILY" = "debian" ]; then
+        if ! dpkg -l | grep -q "^ii  $package "; then
+            echo -e "${CYAN}Installing $package...${NC}"
+            sudo apt install -y "$package"
+        else
+            echo -e "${GREEN}$package is already installed${NC}"
+        fi
+        return
+    fi
+
+    case "$package" in
+        qt6-base-dev) package="qt6-base" ;;
+        qml-module-qt5compat-graphicaleffects) package="qt5-quickcontrols2" ;;
+        rofi) package="rofi-wayland" ;;
+        fonts-jetbrains-mono) package="ttf-jetbrains-mono-nerd" ;;
+    esac
+    if ! pacman -Q "$package" >/dev/null 2>&1; then
+        if pacman -Si "$package" >/dev/null 2>&1; then
+            echo -e "${CYAN}Installing $package...${NC}"
+            sudo pacman -S --needed --noconfirm "$package"
+        elif command_exists paru; then
+            paru -S --needed --noconfirm "$package"
+        elif command_exists yay; then
+            yay -S --needed --noconfirm "$package"
+        else
+            echo -e "${YELLOW}Warning: $package is unavailable in pacman repositories and no paru/yay helper is installed${NC}"
+        fi
     else
-        echo -e "${GREEN}$1 is already installed${NC}"
+        echo -e "${GREEN}$package is already installed${NC}"
     fi
 }
 
@@ -199,8 +228,10 @@ else
     done
 fi
 
-echo -e "${CYAN}Updating package list...${NC}"
-sudo apt update
+if [ "$DISTRO_FAMILY" = "debian" ]; then
+    echo -e "${CYAN}Updating package list...${NC}"
+    sudo apt update
+fi
 
 echo -e "\n${MAGENTA}Checking common dependencies...${NC}"
 install_package "curl"
@@ -261,8 +292,9 @@ if [ "$INSTALL_SDDM" = true ]; then
     SDDM_CONF_D="/etc/sddm.conf.d"
 
     if [ -d "$SDDM_THEME_DIR" ]; then
-        sudo rm -rf "$SDDM_THEME_DIR"
-        echo -e "${CYAN}Removed existing SDDM theme directory${NC}"
+        SDDM_THEME_BACKUP="${SDDM_THEME_DIR}.backup.$(date +%Y%m%d_%H%M%S)"
+        sudo mv "$SDDM_THEME_DIR" "$SDDM_THEME_BACKUP"
+        echo -e "${CYAN}Backed up existing SDDM theme to $SDDM_THEME_BACKUP${NC}"
     fi
 
     sudo cp -r "$SCRIPT_DIR/ado-sddm" "$SDDM_THEME_DIR"
